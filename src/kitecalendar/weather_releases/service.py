@@ -1,5 +1,6 @@
 from .contracts import Edition, alias_entries
-from .reconcile import apply_changes, recover_rows, summarize_change
+from .reconcile import affected_beaches, apply_changes, recover_rows, summarize_change
+from ..beach_postings import registry as beach_registry
 from ..primitives import Problem, decode, fingerprint, integer, stable
 
 
@@ -53,6 +54,8 @@ def release(connection, expected, incoming, aliases, source, at):
     words = base.aliases if aliases is None else alias_entries(aliases)
     result = replace(base,rows=catalog,tombstones=withdrawn,scoped=roles,aliases=words)
     note = registry.transition(base,result,source,at)
+    # 只刷新受影响海滩的名册/索引依据，未触及的滩保持原条目。
+    beach_registry.refresh(connection,affected_beaches(base.rows,result.rows,edits),result.rows,at)
     note['changed'],note['unchanged'] = edits,repeated
     note['impact'] = summarize_change(base.rows,result.rows)
     return note
@@ -67,6 +70,8 @@ def restore(connection, expected, target, at):
     allowed,suppressed,scope = recover_rows(base,archived)
     recovery = replace(archived,rows=allowed,tombstones=suppressed,scoped=scope)
     response = registry.transition(base,recovery,'restore:'+str(target),at)
+    changed_keys = set(base.rows).union(allowed)
+    beach_registry.refresh(connection,affected_beaches(base.rows,allowed,changed_keys),allowed,at)
     response.update(restored_from=target,suppressed=sorted(archived.rows.keys()-allowed.keys()))
     return response|{'impact':summarize_change(base.rows,allowed)}
 

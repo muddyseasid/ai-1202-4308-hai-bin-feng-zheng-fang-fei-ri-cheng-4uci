@@ -141,6 +141,8 @@ class RequestFrame:
     size: int
     facts: dict
     follows: str | None
+    beach: str | None = None
+    tokens: tuple = ()
 
     @classmethod
     def read(cls, message, actor):
@@ -148,12 +150,19 @@ class RequestFrame:
         facts = record(message.get('facts', {}), 'facts')
         if len(facts) > 32:
             raise Problem('TOO_MANY_FACTS')
+        question = text(message.get('query'), 'query', 280, blank=prior is not None)
+        beach_value = message.get('beach')
+        beach = text(beach_value, 'beach', 96) if beach_value is not None else None
+        # 惰性导入：flyer_request.rewrite 已依赖本模块，顶部导入会形成循环依赖。
+        from .flyer_request.rewrite import tokens as tokenize
         return cls(
             actor,
-            text(message.get('query'), 'query', 280, blank=prior is not None),
+            question,
             key(message.get('request'), 'request'),
             moment(message.get('at')),
             integer(message.get('limit', 5), 'limit', 1, 20),
             facts,
             key(prior, 'follows') if prior is not None else None,
+            beach,
+            tokenize(question),
         )

@@ -85,7 +85,7 @@ def query(conn, catalog, request, actor):
     back_reference = results.previous(conn,identity,event.follows)
     interpreted = language.prepare(event,catalog,back_reference)
     now = signals.snapshot(conn,catalog,event.at)
-    found = finder.retrieve(interpreted,catalog,event,now)
+    found = finder.retrieve(interpreted,catalog,event,now,conn)
     decision = review.decide(found,now,event,interpreted)
     return results.issue(conn,prior,identity,signature,event,interpreted,found,decision)
 

@@ -14,10 +14,10 @@ class TestDecision(Workspace):
         with self.desk.store.transaction() as tx:
             edition=head(tx)
             live=snapshot(tx,edition,self.at if at is None else at)
-        frame=RequestFrame.read({**self.case['normal'],'facts':facts or self.case['normal']['facts'],
-                                'at':self.at if at is None else at},self.reader)
-        terms=prepare(frame,edition)
-        supply=retrieve(terms,edition,frame,live)
+            frame=RequestFrame.read({**self.case['normal'],'facts':facts or self.case['normal']['facts'],
+                                    'at':self.at if at is None else at},self.reader)
+            terms=prepare(frame,edition)
+            supply=retrieve(terms,edition,frame,live,tx)
         if altered is not None:
             hits=[]
             for hit in supply.hits:

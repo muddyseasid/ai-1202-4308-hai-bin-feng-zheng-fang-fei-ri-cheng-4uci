@@ -63,6 +63,20 @@ def distinct_beach_minutes(windows):
     return total // 60
 
 
+def affected_beaches(before, after, changed_keys):
+    """本次发布实际触及的海滩：变更行在旧版或新版所属滩的并集。
+
+    撤场行在新版只剩墓碑，所以必须回看旧版行才能知道它原来属于哪个滩。
+    """
+    beaches = set()
+    for ref in changed_keys:
+        for table in (before, after):
+            row = table.get(ref)
+            if row is not None and not row.get('withdraw'):
+                beaches.add(row['fields']['beach'])
+    return beaches
+
+
 def summarize_change(before, after):
     by_shore = defaultdict(list)
     weather_updates, shorter, missing_bulletins = [], [], []

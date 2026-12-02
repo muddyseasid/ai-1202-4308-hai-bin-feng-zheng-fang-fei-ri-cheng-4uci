@@ -40,6 +40,18 @@ class Postings:
             for word in tag_and_label|body_terms:
                 self.collections_by_fragment[word].add(identifier)
 
+    def _idf(self, token, total):
+        return (total-len(self.collections_by_fragment[token])+1)/total
+
+    def rare_weight(self, term):
+        """本索引（本滩或全局）口径下一个词面的 IDF 分量之和。
+
+        小滩样本下必须按本滩文档频率统计，否则全局稀有词会把撞词场次顶到前面。
+        """
+        total = max(1,len(self.collections))
+        return sum(self._idf(part,total) for part in dict.fromkeys(fragments(term))
+                   if part in self.collections_by_fragment)
+
     def lexical(self, query, eligible):
         asked = set(part for term in query for part in fragments(term))
         matched = set()
@@ -51,8 +63,7 @@ class Postings:
             headline, description = self.collections[candidate]
             all_terms = headline | description
             shared = asked & all_terms
-            rates = ((total-len(self.collections_by_fragment[token])+1)/total for token in sorted(shared))
-            rare_weight = sum(rates)
+            rare_weight = sum(self._idf(token,total) for token in sorted(shared))
             breadth = len(shared)/len(asked)
             precision = len(shared)/max(1,len(all_terms))
             anchored = len(asked & headline)

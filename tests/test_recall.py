@@ -11,15 +11,15 @@ from tests import Workspace
 
 class TestRecall(Workspace):
     def search(self, *, state=None, at=None, query=None):
-        with self.desk.store.transaction() as tx:
-            current = head(tx)
         request = {**self.case['normal'],'at':self.at if at is None else at}
         if query is not None:
             request['query'] = query
-        frame = RequestFrame.read(request,self.reader)
-        terms = prepare(frame,current)
-        health = LiveView(current.number,1,state or {})
-        return retrieve(terms,current,frame,health)
+        with self.desk.store.transaction() as tx:
+            current = head(tx)
+            frame = RequestFrame.read(request,self.reader)
+            terms = prepare(frame,current)
+            health = LiveView(current.number,1,state or {})
+            return retrieve(terms,current,frame,health,tx)
 
     def test_rank_fusion_is_invariant_under_channel_scaling(self):
         # TRAP-50: unrelated scales must not swamp the other retrieval path.
@@ -66,4 +66,4 @@ class TestRecall(Workspace):
         frame=RequestFrame.read(self.case['normal'],self.reader)
         terms=replace(prepare(frame,catalog),stamp='outdated')
         with self.assertRaisesRegex(Problem,'RETRIEVAL_VERSION_CHANGED'):
-            retrieve(terms,catalog,frame,LiveView(catalog.number,0,{}))
+            retrieve(terms,catalog,frame,LiveView(catalog.number,0,{}),None)

@@ -26,4 +26,4 @@ def prepare(frame, edition, previous=None):
     lang = key(suggested.get('locale','any'),'locale')
     rewritten, cost = expand(masked,edition.aliases,lang,frame.at)
     yes,no = signed_terms(rewritten)
-    return SearchTerms(edition.number,edition.stamp,query,rewritten,yes,no,cost,carried,suggested)
+    return SearchTerms(edition.number,edition.stamp,query,rewritten,yes,no,cost,carried,suggested,frame.beach)
